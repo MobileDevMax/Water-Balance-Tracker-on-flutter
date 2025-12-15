@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() => runApp(WaterBalanceApp());
+
+class WaterBalanceApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Water Balance Tracker',
+      theme: ThemeData(primarySwatch: Colors.blue),
+      home: WaterBalanceHomePage(),
+    );
+  }
+}
+
+class WaterBalanceHomePage extends StatefulWidget {
+  @override
+  _WaterBalanceHomePageState createState() => _WaterBalanceHomePageState();
+}
+
+class _WaterBalanceHomePageState extends State<WaterBalanceHomePage> {
+  int _totalIntake = 0;
+  final TextEditingController _waterController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+    _checkDateAndReset();
+  }
+
+  Future<void> _loadData() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _totalIntake = prefs.getInt('totalIntake') ?? 0;
+    });
+  }
+
+  Future<void> _saveData() async {
+    final prefs = await SharedPreferences.getInstance();
+    prefs.setInt('totalIntake', _totalIntake);
+  }
+
+  Future<void> _checkDateAndReset() async {
+    final prefs = await SharedPreferences.getInstance();
+    String? lastDate = prefs.getString('lastDate');
+    String today = DateTime.now().toIso8601String().substring(0, 10); 
+
+    if (lastDate != today) {
+      setState(() {
+        _totalIntake = 0;
+      });
+      prefs.setInt('totalIntake', 0);
+      prefs.setString('lastDate', today);
+    }
+  }
+
+  void _addWater() {
+    final int? waterAmount = int.tryParse(_waterController.text);
+    if (waterAmount != null && waterAmount > 0) {
+      setState(() {
+        _totalIntake += waterAmount;
+      });
+      _saveData();
+      _waterController.clear();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+        appBar: AppBar(
+          title: Text('Water Balance Tracker'),
+        ),
+        body: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            children: [
+              Text(
+                'Total Water Intake Today:',
+                style: TextStyle(fontSize: 20),
+              ),
+              SizedBox(height: 10),
+              Text(
+                '$_totalIntake ml',
+                style: TextStyle(fontSize: 36, fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 30),
+              TextField(
+                controller: _waterController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Enter water amount (ml)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: _addWater,
+                child: Text('Add Water'),
+              ),
+            ],
+          ),
+        ));
+  }
+}
